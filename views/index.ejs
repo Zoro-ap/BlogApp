@@ -1,31 +1,179 @@
 <%- include("partials/header") %>
 
-<section class="create-post">
-  <h2>Create Post</h2>
-  <form action="/posts" method="POST">
-    <input type="text" name="title" placeholder="Title" required />
-    <textarea name="content" placeholder="Write your post..." required></textarea>
-    <button type="submit">Publish</button>
-  </form>
-</section>
+<!-- Hero Header Section -->
+<section class="hero-section">
+  <div class="hero-badge">
+    <i class="fa-solid fa-sparkles"></i>
+    <span>Interactive Portfolio Showcase</span>
+  </div>
+  
+  <h1 class="hero-title">
+    Crafting Thoughts with <br><span class="gradient-text">Precision & Elegance</span>
+  </h1>
+  
+  <p class="hero-tagline">
+    Explore curated insights on modern web development, UI design systems, software engineering, and artificial intelligence.
+  </p>
 
-<section class="posts">
-  <h2>All Posts</h2>
-
-  <% posts.forEach(post => { %>
-    <article class="post">
-      <h3><%= post.title %></h3>
-      <p><%= post.content %></p>
-
-      <div class="actions">
-        <a href="/posts/<%= post.id %>/edit">Edit</a>
-
-        <form action="/posts/<%= post.id %>/delete" method="POST">
-          <button type="submit">Delete</button>
-        </form>
+  <div class="hero-stats">
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-newspaper"></i></div>
+      <div>
+        <div class="stat-number" id="totalPostsCount"><%= posts.length %></div>
+        <div class="stat-label">Published Posts</div>
       </div>
-    </article>
-  <% }) %>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-heart"></i></div>
+      <div>
+        <div class="stat-number">
+          <%= posts.reduce((acc, p) => acc + (p.likes || 0), 0) %>
+        </div>
+        <div class="stat-label">Total Appreciation</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div>
+        <div class="stat-number">
+          <%= new Set(posts.map(p => p.category)).size %>
+        </div>
+        <div class="stat-label">Topic Categories</div>
+      </div>
+    </div>
+  </div>
 </section>
+
+<!-- Filter Toolbar -->
+<div class="filter-toolbar">
+  <div class="category-chips" id="categoryChips">
+    <button class="chip active" data-category="All">All Stories</button>
+    <button class="chip" data-category="Design">Design</button>
+    <button class="chip" data-category="Tech">Tech</button>
+    <button class="chip" data-category="AI">AI</button>
+    <button class="chip" data-category="General">General</button>
+  </div>
+  
+  <div class="posts-count" id="visiblePostsCounter">
+    Showing <%= posts.length %> <%= posts.length === 1 ? 'story' : 'stories' %>
+  </div>
+</div>
+
+<!-- Posts Grid -->
+<div class="posts-grid" id="postsGrid">
+  <% if (posts.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+      <h3 class="empty-title">No Stories Published Yet</h3>
+      <p class="empty-desc">Be the first to create a post and share your thoughts with the world!</p>
+      <button class="btn-primary" onclick="document.getElementById('openModalBtn').click()">
+        <i class="fa-solid fa-pen-to-square"></i>
+        <span>Create First Post</span>
+      </button>
+    </div>
+  <% } else { %>
+    <% posts.forEach(post => { %>
+      <article class="post-card" data-category="<%= post.category %>" data-title="<%= post.title.toLowerCase() %>" data-content="<%= post.content.toLowerCase() %>">
+        <div class="card-banner" style="background: <%= post.coverGradient || 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)' %>;">
+          <span class="category-tag"><%= post.category %></span>
+          <span class="read-time-badge">
+            <i class="fa-regular fa-clock"></i>
+            <%= post.readTime %>
+          </span>
+        </div>
+
+        <div class="card-body">
+          <h2 class="card-title">
+            <a href="/posts/<%= post.id %>"><%= post.title %></a>
+          </h2>
+          
+          <p class="card-summary"><%= post.summary || post.content %></p>
+
+          <div class="card-footer">
+            <div class="author-info">
+              <div class="author-avatar">
+                <%= post.author ? post.author.charAt(0).toUpperCase() : 'A' %>
+              </div>
+              <div class="author-meta">
+                <span class="author-name"><%= post.author || 'Arihanth' %></span>
+                <span class="post-date"><%= post.createdAt %></span>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <form action="/posts/<%= post.id %>/like" method="POST" class="like-form" style="display: inline;">
+                <button type="submit" class="like-btn" data-post-id="<%= post.id %>" title="Appreciate story">
+                  <i class="fa-regular fa-heart"></i>
+                  <span class="like-count"><%= post.likes || 0 %></span>
+                </button>
+              </form>
+
+              <a href="/posts/<%= post.id %>/edit" class="action-icon-btn" title="Edit story">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+
+              <form action="/posts/<%= post.id %>/delete" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this post?');">
+                <button type="submit" class="action-icon-btn delete-btn" title="Delete story">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </article>
+    <% }) %>
+  <% } %>
+</div>
+
+<!-- Compose Modal -->
+<div id="composeModal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title">Write New Story</h2>
+      <button id="closeModalBtn" class="close-btn" title="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form action="/posts" method="POST">
+      <div class="form-group">
+        <label class="form-label" for="postTitle">Story Title</label>
+        <input type="text" id="postTitle" name="title" class="input-field" placeholder="e.g. Building Scalable Web Applications" required>
+      </div>
+
+      <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div>
+          <label class="form-label" for="postCategory">Category Tag</label>
+          <select id="postCategory" name="category" class="select-field">
+            <option value="Tech">Tech</option>
+            <option value="Design">Design</option>
+            <option value="AI">AI</option>
+            <option value="General" selected>General</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="form-label" for="postAuthor">Author Name</label>
+          <input type="text" id="postAuthor" name="author" class="input-field" value="Arihanth">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="postContent">Story Content</label>
+        <textarea id="postContent" name="content" class="textarea-field" placeholder="Write your thoughts, code snippets, or ideas here..." required></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" id="cancelModalBtn" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Publish Story</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <%- include("partials/footer") %>
